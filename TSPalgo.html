@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TSP Visualizer — 5 Algorithms</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0e1a; --bg2:#111827; --bg3:#1a2235; --border:#2a3a55;
+  --accent:#00e5ff; --accent2:#ff6b35; --accent3:#7c3aed;
+  --green:#10b981; --yellow:#fbbf24; --red:#ef4444; --pink:#f472b6;
+  --teal:#2dd4bf; --indigo:#818cf8;
+  --text:#e2e8f0; --text2:#94a3b8; --text3:#64748b;
+  --card:#131c2e;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* HEADER */
+header{background:linear-gradient(135deg,#0d1526,#111827);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:200}
+.logo{font-size:20px;font-weight:800;letter-spacing:-1px;background:linear-gradient(90deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{color:var(--text3);font-size:12px;font-family:'Space Mono',monospace}
+.badge{background:linear-gradient(135deg,var(--accent3),#4f46e5);color:#fff;font-size:10px;font-family:'Space Mono',monospace;padding:3px 10px;border-radius:20px;letter-spacing:1px}
+
+/* SCENARIO TABS */
+.tabs{display:flex;padding:0 28px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.tab{padding:12px 24px;font-size:13px;font-weight:600;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* SCENARIO */
+.scenario{display:none;padding:20px 28px}
+.scenario.active{display:block}
+.scenario-info{background:linear-gradient(135deg,rgba(124,58,237,.1),rgba(0,229,255,.05));border:1px solid rgba(124,58,237,.3);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:var(--text2);line-height:1.7}
+.scenario-info strong{color:var(--accent3)}
+
+/* MAIN LAYOUT */
+.main-grid{display:grid;grid-template-columns:320px 1fr;gap:16px;margin-bottom:16px}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
+.card:last-child{margin-bottom:0}
+.card-title{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card-title .icon{color:var(--accent)}
+
+/* ALGO GRID — 5 buttons */
+.algo-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+.algo-btn{padding:8px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;transition:all .2s;text-align:center;line-height:1.4}
+.algo-btn:hover{border-color:var(--accent);color:var(--accent)}
+.algo-btn.active{background:linear-gradient(135deg,rgba(0,229,255,.12),rgba(124,58,237,.12));border-color:var(--accent);color:var(--accent);box-shadow:0 0 12px rgba(0,229,255,.2)}
+.algo-btn[data-algo="dp"].active{border-color:var(--yellow);color:var(--yellow);background:linear-gradient(135deg,rgba(251,191,36,.12),rgba(251,191,36,.05))}
+.algo-btn[data-algo="brute"].active{border-color:var(--red);color:var(--red);background:linear-gradient(135deg,rgba(239,68,68,.12),rgba(239,68,68,.05))}
+.algo-btn[data-algo="approx"].active{border-color:var(--pink);color:var(--pink);background:linear-gradient(135deg,rgba(244,114,182,.12),rgba(244,114,182,.05))}
+.algo-btn[data-algo="backtracking"].active{border-color:var(--accent2);color:var(--accent2);background:linear-gradient(135deg,rgba(255,107,53,.12),rgba(255,107,53,.05))}
+/* 5th button spans full */
+.algo-grid .algo-btn:nth-child(5){grid-column:1/-1}
+
+/* BTN */
+.ctrl-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.btn{padding:7px 14px;border-radius:8px;border:none;font-family:'Space Mono',monospace;font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.5px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#00b4cc);color:#000}
+.btn-primary:hover{opacity:.85;transform:translateY(-1px)}
+.btn-secondary{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent2);color:var(--accent2)}
+.btn-warn{background:linear-gradient(135deg,var(--accent2),#e85d20);color:#fff}
+.btn-warn:hover{opacity:.85;transform:translateY(-1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+
+/* SPEED */
+.speed-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:11px;color:var(--text3);font-family:'Space Mono',monospace}
+input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
+
+/* PROGRESS */
+.prog-bar{height:3px;background:var(--bg3);border-radius:2px;margin-bottom:10px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:2px;transition:width .3s}
+.step-ctr{font-family:'Space Mono',monospace;font-size:10px;color:var(--text3);text-align:center;margin-bottom:10px}
+
+/* LOG */
+.log{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;height:140px;overflow-y:auto;font-family:'Space Mono',monospace;font-size:10px;line-height:1.9}
+.le{color:var(--text3)} .le.hi{color:var(--accent)} .le.ok{color:var(--green)} .le.warn{color:var(--yellow)} .le.err{color:var(--red)} .le.or{color:var(--accent2)} .le.pk{color:var(--pink)}
+
+/* MATRIX */
+.matrix-table{width:100%;border-collapse:collapse;font-family:'Space Mono',monospace;font-size:11px;margin-bottom:12px}
+.matrix-table th{background:var(--bg3);color:var(--accent);padding:5px 8px;text-align:center;border:1px solid var(--border);font-size:10px}
+.matrix-table td{padding:4px 8px;text-align:center;border:1px solid var(--border);color:var(--text2);transition:background .3s}
+.matrix-table td.hl{background:rgba(0,229,255,.15);color:var(--accent)}
+.matrix-table td.hl-dp{background:rgba(251,191,36,.15);color:var(--yellow)}
+.matrix-table td.zero{color:var(--text3)}
+.matrix-table input{width:48px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:11px;padding:2px 4px;border-radius:4px;text-align:center}
+.matrix-table input:focus{outline:none;border-color:var(--accent)}
+
+/* DP TABLE */
+.dp-table-wrap{overflow-x:auto;margin-top:10px}
+.dp-table{border-collapse:collapse;font-family:'Space Mono',monospace;font-size:9px}
+.dp-table th{background:var(--bg3);color:var(--yellow);padding:4px 6px;border:1px solid var(--border);text-align:center}
+.dp-table td{padding:3px 6px;border:1px solid var(--border);color:var(--text3);text-align:center;transition:background .3s}
+.dp-table td.dp-active{background:rgba(251,191,36,.2);color:var(--yellow)}
+.dp-table td.dp-done{background:rgba(16,185,129,.1);color:var(--green)}
+
+/* GRAPH */
+.graph-wrap{position:relative;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;border-radius:12px}
+.tooltip{position:absolute;background:var(--bg2);border:1px solid var(--accent);border-radius:6px;padding:5px 9px;font-family:'Space Mono',monospace;font-size:10px;pointer-events:none;z-index:100;display:none;white-space:nowrap}
+
+/* COMPLEXITY */
+.cx-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cx-card{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px}
+.cx-card h4{font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.cx-val{font-family:'Space Mono',monospace;font-size:12px;font-weight:700}
+.cx-label{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* RESULT */
+.result-box{background:var(--bg);border:1px solid var(--green);border-radius:8px;padding:10px;margin-top:10px;font-family:'Space Mono',monospace;font-size:11px}
+.result-box .dist{font-size:18px;color:var(--green);font-weight:700}
+.result-box .route{color:var(--text2);margin-top:4px;font-size:10px}
+
+/* STEPS LIST */
+.steps-list{max-height:160px;overflow-y:auto}
+.step-item{padding:5px 8px;border-radius:6px;margin-bottom:3px;background:var(--bg3);color:var(--text3);border-left:3px solid var(--border);font-family:'Space Mono',monospace;font-size:10px;transition:all .3s}
+.step-item.active{background:rgba(0,229,255,.08);color:var(--accent);border-left-color:var(--accent)}
+.step-item.done{background:rgba(16,185,129,.08);color:var(--green);border-left-color:var(--green)}
+.step-item.warn{background:rgba(251,191,36,.06);color:var(--yellow);border-left-color:var(--yellow)}
+
+/* BOTTOM */
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+
+/* COMPARE */
+.compare-section{margin-top:16px}
+.compare-title{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.compare-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.cmp-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px}
+.cmp-card h3{font-size:10px;font-weight:700;letter-spacing:1px;margin-bottom:8px;text-transform:uppercase}
+.cmp-card .cmp-dist{font-family:'Space Mono',monospace;font-size:16px;font-weight:700;margin-bottom:4px}
+.cmp-card .cmp-route{font-family:'Space Mono',monospace;font-size:9px;color:var(--text3);line-height:1.6}
+.winner-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-family:'Space Mono',monospace;background:linear-gradient(135deg,var(--green),#059669);color:#fff;margin-top:4px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:10px;font-family:'Space Mono',monospace;padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;margin-bottom:10px}
+.leg-item{display:flex;align-items:center;gap:5px;color:var(--text3)}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">TSP Visualizer</div>
+    <div class="subtitle">Travelling Salesman Problem — 5 Algorithm Comparison</div>
+  </div>
+  <div class="badge">5 ALGORITHMS</div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('s1')">📦 Scenario 1: E-Commerce Delivery</div>
+  <div class="tab" onclick="switchTab('s3')">🚌 Scenario 3: School Bus Route</div>
+</div>
+
+<!-- ═══════════════════════ SCENARIO 1 ═══════════════════════ -->
+<div id="s1" class="scenario active">
+  <div class="scenario-info">
+    <strong>E-Commerce Delivery Route Optimization</strong> — Warehouse (W) → A → B → C → D → W.
+    Find the shortest delivery circuit. Distance matrix is editable.
+  </div>
+  <div class="main-grid">
+    <!-- LEFT -->
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="icon">▶</span> Algorithm</div>
+        <div class="algo-grid">
+          <div class="algo-btn active" data-algo="greedy" onclick="selectAlgo('s1','greedy')">🔵 Greedy<br><span style="font-size:9px;opacity:.7">Nearest Neighbor</span></div>
+          <div class="algo-btn" data-algo="backtracking" onclick="selectAlgo('s1','backtracking')">🟠 Backtracking<br><span style="font-size:9px;opacity:.7">Branch & Bound</span></div>
+          <div class="algo-btn" data-algo="dp" onclick="selectAlgo('s1','dp')">🟡 Dynamic Prog.<br><span style="font-size:9px;opacity:.7">Held-Karp O(n²2ⁿ)</span></div>
+          <div class="algo-btn" data-algo="brute" onclick="selectAlgo('s1','brute')">🔴 Brute Force<br><span style="font-size:9px;opacity:.7">All Permutations</span></div>
+          <div class="algo-btn" data-algo="approx" onclick="selectAlgo('s1','approx')">🩷 Approximation<br><span style="font-size:9px;opacity:.7">Christofides-style</span></div>
+        </div>
+        <div class="ctrl-row">
+          <button class="btn btn-primary" onclick="autoRun('s1')">▶ Auto Run</button>
+          <button class="btn btn-secondary" onclick="doStep('s1')">⏭ Step</button>
+          <button class="btn btn-warn" onclick="doReset('s1')">↺ Reset</button>
+          <button class="btn btn-secondary" onclick="runAll('s1')" style="font-size:10px">⚡ Run All 5</button>
+        </div>
+        <div class="speed-row">
+          <span>Speed:</span>
+          <input type="range" min="80" max="2000" value="700" step="50" id="s1-speed" oninput="states.s1.speed=+this.value;document.getElementById('s1-sl').textContent=this.value+'ms'">
+          <span id="s1-sl">700ms</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="s1-prog" style="width:0%"></div></div>
+        <div class="step-ctr" id="s1-ctr">Ready</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">⊞</span> Distance Matrix (km)
+          <button class="btn btn-secondary" style="margin-left:auto;padding:2px 8px;font-size:9px" onclick="toggleEdit('s1')">✏ Edit</button>
+        </div>
+        <div id="s1-mat"></div>
+      </div>
+
+      <!-- DP Table (shown when dp selected) -->
+      <div class="card" id="s1-dp-card" style="display:none">
+        <div class="card-title"><span class="icon">⊟</span> DP Memoization Table</div>
+        <div id="s1-dp-table" class="dp-table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">O</span> Complexity</div>
+        <div id="s1-cx"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:var(--accent)"></div> Current path</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div> Best route</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--yellow)"></div> Checking / DP state</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div> Pruned</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--pink)"></div> MST edge (Approx)</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--accent3)"></div> Start node</div>
+      </div>
+      <div class="graph-wrap">
+        <canvas id="s1-canvas" height="400"></canvas>
+        <div class="tooltip" id="s1-tip"></div>
+      </div>
+      <div class="bottom-grid">
+        <div class="card">
+          <div class="card-title"><span class="icon">📋</span> Execution Log</div>
+          <div class="log" id="s1-log"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">🏆</span> Best Result</div>
+          <div id="s1-result"><span style="color:var(--text3);font-family:'Space Mono',monospace;font-size:11px">Run an algorithm</span></div>
+          <div class="card-title" style="margin-top:12px"><span class="icon">🔢</span> Steps</div>
+          <div class="steps-list" id="s1-steps"></div>
+        </div>
+      </div>
+      <!-- COMPARE -->
+      <div class="compare-section" id="s1-compare" style="display:none">
+        <div class="compare-title">⚡ Algorithm Comparison <span style="font-size:11px;color:var(--text3)">(all 5 results)</span></div>
+        <div class="compare-grid" id="s1-cmp-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ SCENARIO 3 ═══════════════════════ -->
+<div id="s3" class="scenario">
+  <div class="scenario-info">
+    <strong>School Bus Route Planning</strong> — School → S1 → S2 → S3 → S4 → S5 → School.
+    Minimize total fuel/distance. Edit the matrix to try different configurations.
+  </div>
+  <div class="main-grid">
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="icon">▶</span> Algorithm</div>
+        <div class="algo-grid">
+          <div class="algo-btn active" data-algo="greedy" onclick="selectAlgo('s3','greedy')">🔵 Greedy<br><span style="font-size:9px;opacity:.7">Nearest Neighbor</span></div>
+          <div class="algo-btn" data-algo="backtracking" onclick="selectAlgo('s3','backtracking')">🟠 Backtracking<br><span style="font-size:9px;opacity:.7">Branch & Bound</span></div>
+          <div class="algo-btn" data-algo="dp" onclick="selectAlgo('s3','dp')">🟡 Dynamic Prog.<br><span style="font-size:9px;opacity:.7">Held-Karp O(n²2ⁿ)</span></div>
+          <div class="algo-btn" data-algo="brute" onclick="selectAlgo('s3','brute')">🔴 Brute Force<br><span style="font-size:9px;opacity:.7">All Permutations</span></div>
+          <div class="algo-btn" data-algo="approx" onclick="selectAlgo('s3','approx')">🩷 Approximation<br><span style="font-size:9px;opacity:.7">Christofides-style</span></div>
+        </div>
+        <div class="ctrl-row">
+          <button class="btn btn-primary" onclick="autoRun('s3')">▶ Auto Run</button>
+          <button class="btn btn-secondary" onclick="doStep('s3')">⏭ Step</button>
+          <button class="btn btn-warn" onclick="doReset('s3')">↺ Reset</button>
+          <button class="btn btn-secondary" onclick="runAll('s3')" style="font-size:10px">⚡ Run All 5</button>
+        </div>
+        <div class="speed-row">
+          <span>Speed:</span>
+          <input type="range" min="80" max="2000" value="700" step="50" id="s3-speed" oninput="states.s3.speed=+this.value;document.getElementById('s3-sl').textContent=this.value+'ms'">
+          <span id="s3-sl">700ms</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="s3-prog" style="width:0%"></div></div>
+        <div class="step-ctr" id="s3-ctr">Ready</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">⊞</span> Distance Matrix (km)
+          <button class="btn btn-secondary" style="margin-left:auto;padding:2px 8px;font-size:9px" onclick="toggleEdit('s3')">✏ Edit</button>
+        </div>
+        <div id="s3-mat"></div>
+      </div>
+
+      <div class="card" id="s3-dp-card" style="display:none">
+        <div class="card-title"><span class="icon">⊟</span> DP Memoization Table</div>
+        <div id="s3-dp-table" class="dp-table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">O</span> Complexity</div>
+        <div id="s3-cx"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot" style="background:var(--accent)"></div> Current path</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div> Best route</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--yellow)"></div> Checking / DP state</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div> Pruned</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--pink)"></div> MST edge (Approx)</div>
+        <div class="leg-item"><div class="leg-dot" style="background:var(--accent3)"></div> Start node</div>
+      </div>
+      <div class="graph-wrap">
+        <canvas id="s3-canvas" height="400"></canvas>
+        <div class="tooltip" id="s3-tip"></div>
+      </div>
+      <div class="bottom-grid">
+        <div class="card">
+          <div class="card-title"><span class="icon">📋</span> Execution Log</div>
+          <div class="log" id="s3-log"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="icon">🏆</span> Best Result</div>
+          <div id="s3-result"><span style="color:var(--text3);font-family:'Space Mono',monospace;font-size:11px">Run an algorithm</span></div>
+          <div class="card-title" style="margin-top:12px"><span class="icon">🔢</span> Steps</div>
+          <div class="steps-list" id="s3-steps"></div>
+        </div>
+      </div>
+      <div class="compare-section" id="s3-compare" style="display:none">
+        <div class="compare-title">⚡ Algorithm Comparison <span style="font-size:11px;color:var(--text3)">(all 5 results)</span></div>
+        <div class="compare-grid" id="s3-cmp-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+const states = {
+  s1: {
+    id:'s1', algo:'greedy', speed:700, running:false,
+    stepQueue:[], stepIdx:0, bestRoute:null, bestDist:Infinity,
+    nodePositions:[], animState:null, editMode:false, dpMemo:{},
+    nodes:['W','A','B','C','D'],
+    dist:[
+      [0,10,15,20,25],
+      [10,0,35,25,17],
+      [15,35,0,30,28],
+      [20,25,30,0,12],
+      [25,17,28,12,0]
+    ],
+    allResults:{}
+  },
+  s3: {
+    id:'s3', algo:'greedy', speed:700, running:false,
+    stepQueue:[], stepIdx:0, bestRoute:null, bestDist:Infinity,
+    nodePositions:[], animState:null, editMode:false, dpMemo:{},
+    nodes:['School','S1','S2','S3','S4','S5'],
+    dist:[
+      [0,10,20,30,25,15],
+      [10,0,12,18,22,28],
+      [20,12,0,8,14,20],
+      [30,18,8,0,10,16],
+      [25,22,14,10,0,6],
+      [15,28,20,16,6,0]
+    ],
+    allResults:{}
+  }
+};
+
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const $ = id => document.getElementById(id);
+
+function log(id,msg,cls=''){
+  const el=$(id+'-log'), d=document.createElement('div');
+  d.className='le '+cls; d.textContent='» '+msg;
+  el.appendChild(d); el.scrollTop=el.scrollHeight;
+}
+function clearLog(id){$(id+'-log').innerHTML=''}
+function addStep(id,msg,cls=''){
+  const el=$(id+'-steps'), d=document.createElement('div');
+  d.className='step-item '+cls; d.textContent=msg;
+  el.appendChild(d); el.scrollTop=el.scrollHeight;
+}
+function clearSteps(id){$(id+'-steps').innerHTML=''}
+function setProgress(id,p){$(id+'-prog').style.width=p+'%'}
+function setCtr(id,msg){$(id+'-ctr').textContent=msg}
+function factorial(n){return n<=1?1:n*factorial(n-1)}
+
+// ─────────────────────────────────────────────
+// TAB
+// ─────────────────────────────────────────────
+function switchTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['s1','s3'][i]===id));
+  document.querySelectorAll('.scenario').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+// ─────────────────────────────────────────────
+// ALGO SELECT
+// ─────────────────────────────────────────────
+function selectAlgo(id,algo){
+  const st=states[id]; st.algo=algo;
+  $(id).querySelectorAll('.algo-btn').forEach(b=>b.classList.toggle('active',b.dataset.algo===algo));
+  renderComplexity(id,algo,st.nodes.length);
+  $(id+'-dp-card').style.display = algo==='dp'?'block':'none';
+  if(algo==='dp') renderDpTable(id,st,null);
+}
+
+// ─────────────────────────────────────────────
+// COMPLEXITY
+// ─────────────────────────────────────────────
+const COMPLEXITY = {
+  greedy:   {time:'O(n²)',     space:'O(n)',    cls:'Heuristic',  note:'Nearest neighbor — fast but may miss optimal'},
+  backtracking:{time:'O(n!)', space:'O(n²)',   cls:'Exact',      note:'Branch & Bound — optimal, exponential worst case'},
+  dp:       {time:'O(n²·2ⁿ)', space:'O(n·2ⁿ)',cls:'Exact',      note:'Held-Karp — DP bitmask, optimal & faster than brute'},
+  brute:    {time:'O(n!)',     space:'O(n)',    cls:'Exact',      note:'Try all (n-1)! permutations — slowest, always optimal'},
+  approx:   {time:'O(n²logn)',space:'O(n²)',   cls:'Approx',     note:'MST-based 2-approx — fast, within 2x optimal'}
+};
+const CX_COLOR = {greedy:'var(--accent)',backtracking:'var(--accent2)',dp:'var(--yellow)',brute:'var(--red)',approx:'var(--pink)'};
+
+function renderComplexity(id,algo,n){
+  const c=COMPLEXITY[algo], col=CX_COLOR[algo];
+  const ops = algo==='dp'?n*n*Math.pow(2,n) : algo==='brute'||algo==='backtracking'?factorial(n-1) : (n-1)*(n-1);
+  $(`${id}-cx`).innerHTML=`
+  <div class="cx-grid">
+    <div class="cx-card"><h4>Time</h4><div class="cx-val" style="color:${col}">${c.time}</div><div class="cx-label">${algo==='dp'?'Pseudopolynomial':'—'}</div></div>
+    <div class="cx-card"><h4>Space</h4><div class="cx-val" style="color:${col}">${c.space}</div><div class="cx-label">${algo==='dp'?'Bitmask DP table':'—'}</div></div>
+    <div class="cx-card"><h4>Class</h4><div class="cx-val" style="color:${col}">${c.cls}</div><div class="cx-label">${algo==='approx'?'≤2× optimal':algo==='greedy'?'May not be optimal':' Always optimal'}</div></div>
+    <div class="cx-card"><h4>n=${n} nodes</h4><div class="cx-val" style="color:${col}">${ops>1e6?ops.toExponential(1):ops} ops</div><div class="cx-label">estimated</div></div>
+  </div>
+  <div style="margin-top:10px;padding:9px;background:var(--bg);border-radius:8px;font-size:10px;font-family:'Space Mono',monospace;color:var(--text3);line-height:1.9">
+    <span style="color:${col}">${algo.toUpperCase()}:</span> ${c.note}
+  </div>`;
+}
+
+// ─────────────────────────────────────────────
+// MATRIX
+// ─────────────────────────────────────────────
+function renderMatrix(id){
+  const st=states[id], n=st.nodes.length;
+  let h=`<div style="overflow-x:auto"><table class="matrix-table"><tr><th></th>`;
+  st.nodes.forEach(nd=>h+=`<th>${nd}</th>`); h+='</tr>';
+  st.nodes.forEach((r,i)=>{
+    h+=`<tr><th>${r}</th>`;
+    st.nodes.forEach((c,j)=>{
+      if(st.editMode) h+=`<td><input type="number" value="${st.dist[i][j]}" min="0" max="999" onchange="updateDist('${id}',${i},${j},this.value)"></td>`;
+      else h+=`<td id="${id}-c-${i}-${j}" class="${st.dist[i][j]===0?'zero':''}">${st.dist[i][j]}</td>`;
+    }); h+='</tr>';
+  });
+  h+='</table></div>';
+  $(id+'-mat').innerHTML=h;
+}
+function toggleEdit(id){const st=states[id];st.editMode=!st.editMode;renderMatrix(id);}
+function updateDist(id,i,j,v){
+  const st=states[id]; const val=parseInt(v)||0;
+  st.dist[i][j]=val; st.dist[j][i]=val; renderMatrix(id);
+}
+function hlCell(id,i,j,cls='hl'){
+  document.querySelectorAll(`[id^="${id}-c-"]`).forEach(el=>el.classList.remove('hl','hl-dp'));
+  const el=$(id+'-c-'+i+'-'+j); if(el) el.classList.add(cls);
+}
+
+// ─────────────────────────────────────────────
+// DP TABLE VISUAL
+// ─────────────────────────────────────────────
+function renderDpTable(id, st, memo){
+  const n=st.nodes.length;
+  const masks = [];
+  for(let s=1;s<(1<<n);s++) if(s&1) masks.push(s);
+  let h=`<table class="dp-table"><tr><th>mask\\ last</th>`;
+  st.nodes.forEach((nd,i)=>{ if(i>0) h+=`<th>${nd}</th>`; });
+  h+='</tr>';
+  masks.slice(0,20).forEach(mask=>{
+    const binStr='0b'+mask.toString(2).padStart(n,'0');
+    h+=`<tr><th style="font-size:8px">${binStr}</th>`;
+    for(let i=1;i<n;i++){
+      const key=`${mask}_${i}`;
+      const val=memo&&memo[key]!==undefined?memo[key]:'—';
+      const cls=memo&&memo[key]!==undefined?(memo[key+'_final']?'dp-done':'dp-active'):'';
+      h+=`<td id="${id}-dp-${mask}-${i}" class="${cls}">${val===Infinity?'∞':val}</td>`;
+    }
+    h+='</tr>';
+  });
+  if(masks.length>20) h+=`<tr><td colspan="${n}" style="color:var(--text3);text-align:center;font-size:9px">... ${masks.length-20} more rows</td></tr>`;
+  h+='</table>';
+  $(id+'-dp-table').innerHTML=h;
+}
+
+// ─────────────────────────────────────────────
+// GRAPH
+// ─────────────────────────────────────────────
+function getPositions(nodes,w,h){
+  const cx=w/2,cy=h/2,r=Math.min(w,h)*0.34;
+  return nodes.map((n,i)=>{
+    const a=(2*Math.PI*i/nodes.length)-Math.PI/2;
+    return {x:cx+r*Math.cos(a),y:cy+r*Math.sin(a),label:n};
+  });
+}
+
+function drawGraph(id,st,anim){
+  const canvas=$(id+'-canvas');
+  const w=canvas.parentElement.clientWidth; canvas.width=w;
+  const h=canvas.height, ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,w,h);
+  // Grid
+  ctx.strokeStyle='rgba(42,58,85,.25)'; ctx.lineWidth=1;
+  for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+  for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+
+  const pos=getPositions(st.nodes,w,h);
+  st.nodePositions=pos;
+  const n=st.nodes.length;
+
+  // All edges (faint)
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++){
+    const a=pos[i],b=pos[j];
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+    ctx.strokeStyle='rgba(42,58,85,.45)'; ctx.lineWidth=1; ctx.stroke();
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    ctx.fillStyle='rgba(100,116,139,.65)'; ctx.font='9px Space Mono'; ctx.textAlign='center';
+    ctx.fillText(st.dist[i][j],mx,my-3);
+  }
+
+  if(anim){
+    // MST edges (approx)
+    if(anim.mstEdges) anim.mstEdges.forEach(e=>{
+      const a=pos[e[0]],b=pos[e[1]];
+      ctx.save(); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle='rgba(244,114,182,.35)'; ctx.lineWidth=7; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle='#f472b6'; ctx.lineWidth=2; ctx.setLineDash([6,3]); ctx.stroke();
+      ctx.setLineDash([]); ctx.restore();
+    });
+    // Best route
+    if(anim.bestRoute&&anim.showBest){
+      const rt=anim.bestRoute;
+      for(let i=0;i<rt.length-1;i++){
+        const a=pos[rt[i]],b=pos[rt[i+1]];
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+        ctx.strokeStyle='rgba(16,185,129,.25)'; ctx.lineWidth=10; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+        ctx.strokeStyle='#10b981'; ctx.lineWidth=2.5; ctx.setLineDash([8,4]); ctx.stroke();
+        ctx.setLineDash([]); drawArrow(ctx,a.x,a.y,b.x,b.y,'#10b981'); ctx.restore();
+      }
+    }
+    // Visited edges
+    if(anim.edges) anim.edges.forEach((e,idx)=>{
+      const a=pos[e[0]],b=pos[e[1]], isLast=idx===anim.edges.length-1;
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=isLast?'rgba(255,107,53,.35)':'rgba(0,229,255,.2)'; ctx.lineWidth=7; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=isLast?'#ff6b35':'#00e5ff'; ctx.lineWidth=2.5; ctx.stroke();
+      drawArrow(ctx,a.x,a.y,b.x,b.y,isLast?'#ff6b35':'#00e5ff'); ctx.restore();
+    });
+    // Checking edge (yellow)
+    if(anim.checking){
+      const a=pos[anim.checking[0]],b=pos[anim.checking[1]];
+      ctx.save(); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle='rgba(251,191,36,.35)'; ctx.lineWidth=6; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle='#fbbf24'; ctx.lineWidth=2; ctx.setLineDash([4,4]); ctx.stroke();
+      ctx.setLineDash([]); ctx.restore();
+    }
+  }
+
+  // Nodes
+  pos.forEach((p,i)=>{
+    let fill='#1a2235',stroke='#2a3a55',tc='#94a3b8',r=20;
+    if(i===0){fill='rgba(124,58,237,.25)';stroke='#7c3aed';tc='#c4b5fd'}
+    if(anim){
+      if(anim.visited&&anim.visited.includes(i)){fill='rgba(0,229,255,.12)';stroke='#00e5ff';tc='#00e5ff'}
+      if(anim.current===i){fill='rgba(255,107,53,.25)';stroke='#ff6b35';tc='#ff6b35';r=25}
+      if(anim.bestRoute&&anim.showBest&&anim.bestRoute.includes(i)){fill='rgba(16,185,129,.18)';stroke='#10b981';tc='#10b981'}
+      if(anim.mstNodes&&anim.mstNodes.includes(i)&&!anim.bestRoute){fill='rgba(244,114,182,.18)';stroke='#f472b6';tc='#f472b6'}
+    }
+    ctx.save();
+    ctx.shadowColor=stroke; ctx.shadowBlur=anim&&anim.current===i?22:8;
+    ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2);
+    ctx.fillStyle=fill; ctx.fill();
+    ctx.strokeStyle=stroke; ctx.lineWidth=2; ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.fillStyle=tc;
+    ctx.font=`${p.label.length>2?'10':'12'}px Syne`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(p.label,p.x,p.y);
+    // Order badge
+    if(anim&&anim.visited){
+      const ord=anim.visited.indexOf(i);
+      if(ord>=0&&ord<anim.visited.length){
+        ctx.beginPath(); ctx.arc(p.x+r-3,p.y-r+3,9,0,Math.PI*2);
+        ctx.fillStyle='#00e5ff'; ctx.fill();
+        ctx.fillStyle='#000'; ctx.font='bold 9px Space Mono'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(ord+1,p.x+r-3,p.y-r+3);
+      }
+    }
+    ctx.restore();
+  });
+}
+
+function drawArrow(ctx,x1,y1,x2,y2,color){
+  const angle=Math.atan2(y2-y1,x2-x1);
+  const mx=x1+(x2-x1)*.62,my=y1+(y2-y1)*.62;
+  ctx.save(); ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.moveTo(mx+10*Math.cos(angle),my+10*Math.sin(angle));
+  ctx.lineTo(mx+5*Math.cos(angle+2.3),my+5*Math.sin(angle+2.3));
+  ctx.lineTo(mx+5*Math.cos(angle-2.3),my+5*Math.sin(angle-2.3));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+// ─────────────────────────────────────────────
+// ALGORITHM 1: GREEDY (Nearest Neighbor)
+// ─────────────────────────────────────────────
+function greedyTSP(dist,n){
+  const steps=[];
+  const visited=new Array(n).fill(false);
+  let route=[0],total=0; visited[0]=true;
+  steps.push({type:'start',to:0,visited:[0],edges:[],msg:`[GREEDY] Start at node 0`,dist:0});
+  for(let s=0;s<n-1;s++){
+    const cur=route[route.length-1]; let minD=Infinity,nxt=-1;
+    for(let j=0;j<n;j++){
+      if(!visited[j]&&dist[cur][j]>0){
+        steps.push({type:'check',from:cur,to:j,checking:[cur,j],
+          visited:[...route],edges:edgesFrom(route),
+          msg:`Check ${cur}→${j}: d=${dist[cur][j]}${dist[cur][j]<minD?' ← new min':''}`});
+        if(dist[cur][j]<minD){minD=dist[cur][j];nxt=j}
+      }
+    }
+    visited[nxt]=true; route.push(nxt); total+=minD;
+    steps.push({type:'move',from:cur,to:nxt,visited:[...route],edges:edgesFrom(route),
+      msg:`Move ${cur}→${nxt}, d=${minD}, total=${total}`});
+  }
+  const last=route[route.length-1]; total+=dist[last][0]; route.push(0);
+  steps.push({type:'final',to:0,visited:[...route],edges:edgesFrom(route),
+    route:[...route],total,final:true,msg:`Return to start. TOTAL=${total}`});
+  return {steps,route,totalDist:total};
+}
+
+// ─────────────────────────────────────────────
+// ALGORITHM 2: BACKTRACKING (Branch & Bound)
+// ─────────────────────────────────────────────
+function backtrackingTSP(dist,n){
+  const steps=[]; let bestDist=Infinity,bestRoute=null;
+  const visited=new Array(n).fill(false); visited[0]=true;
+  const path=[0];
+  steps.push({type:'start',to:0,visited:[0],edges:[],bestRoute,bestDist,msg:`[BACKTRACKING] Start at 0`});
+  function bt(cur,cnt,curD){
+    if(cnt===n){
+      const td=curD+dist[cur][0]; const better=td<bestDist;
+      if(better){bestDist=td;bestRoute=[...path,0]}
+      steps.push({type:'complete',path:[...path,0],dist:td,best:better,
+        bestRoute:[...( better?[...path,0]:bestRoute||[])],bestDist:Math.min(bestDist,td),
+        visited:[...path,0],edges:edgesFrom([...path,0]),
+        msg:`Path [${[...path,0].join('→')}]=${td}${better?' ✓ NEW BEST':''}`});
+      return;
+    }
+    for(let j=1;j<n;j++){
+      if(!visited[j]){
+        if(curD+dist[cur][j]>=bestDist){
+          steps.push({type:'prune',from:cur,to:j,checking:[cur,j],
+            visited:[...path],edges:edgesFrom(path),bestRoute,bestDist,
+            msg:`Prune ${cur}→${j}: ${curD}+${dist[cur][j]}=${curD+dist[cur][j]} ≥ best=${bestDist===Infinity?'∞':bestDist}`});
+          continue;
+        }
+        visited[j]=true; path.push(j);
+        steps.push({type:'visit',from:cur,to:j,visited:[...path],edges:edgesFrom(path),bestRoute,bestDist,
+          msg:`Visit ${cur}→${j}, d=${dist[cur][j]}, so far=${curD+dist[cur][j]}`});
+        bt(j,cnt+1,curD+dist[cur][j]);
+        path.pop(); visited[j]=false;
+        steps.push({type:'backtrack',from:j,to:cur,visited:[...path],edges:edgesFrom(path),bestRoute,bestDist,
+          msg:`Backtrack ${j}→${cur}`});
+      }
+    }
+  }
+  bt(0,1,0);
+  steps.push({type:'final',route:bestRoute,total:bestDist,final:true,
+    visited:bestRoute||[0],edges:edgesFrom(bestRoute||[0]),
+    bestRoute,showBest:true,msg:`[DONE] Best=${bestDist}, route=[${(bestRoute||[]).join('→')}]`});
+  return {steps,route:bestRoute,totalDist:bestDist};
+}
+
+// ─────────────────────────────────────────────
+// ALGORITHM 3: DYNAMIC PROGRAMMING (Held-Karp)
+// ─────────────────────────────────────────────
+function dpTSP(dist,n){
+  const steps=[];
+  const FULL=(1<<n)-1;
+  // dp[mask][i] = min cost to reach i, having visited nodes in mask, starting from 0
+  const dp=[], parent=[];
+  for(let m=0;m<(1<<n);m++){dp.push(new Array(n).fill(Infinity));parent.push(new Array(n).fill(-1))}
+  dp[1][0]=0;
+  steps.push({type:'start',to:0,visited:[0],edges:[],dpState:{mask:1,node:0,val:0},
+    msg:`[DP Held-Karp] Init dp[{0}][0]=0`});
+
+  for(let mask=1;mask<(1<<n);mask++){
+    if(!(mask&1)) continue; // must include node 0
+    for(let u=0;u<n;u++){
+      if(!(mask>>u&1)) continue;
+      if(dp[mask][u]===Infinity) continue;
+      for(let v=0;v<n;v++){
+        if(mask>>v&1) continue;
+        const newMask=mask|(1<<v);
+        const newCost=dp[mask][u]+dist[u][v];
+        steps.push({type:'dp_check',from:u,to:v,checking:[u,v],
+          visited:bitsToArr(mask),edges:edgesFrom(bitsToArr(mask)),
+          dpState:{mask,newMask,u,v,cur:dp[mask][u],edge:dist[u][v],total:newCost,prev:dp[newMask][v]},
+          msg:`dp[${maskStr(newMask,n)}][${v}] = min(${dp[newMask][v]===Infinity?'∞':dp[newMask][v]}, dp[${maskStr(mask,n)}][${u}]+${dist[u][v]}=${newCost})`});
+        if(newCost<dp[newMask][v]){
+          dp[newMask][v]=newCost; parent[newMask][v]=u;
+          steps.push({type:'dp_update',from:u,to:v,checking:[u,v],
+            visited:bitsToArr(newMask),edges:edgesFrom(bitsToArr(newMask)),
+            dpState:{mask:newMask,node:v,val:newCost},
+            msg:`  ✓ Updated dp[${maskStr(newMask,n)}][${v}] = ${newCost}`});
+        }
+      }
+    }
+  }
+  // Find best ending node
+  let bestDist=Infinity,lastNode=-1;
+  for(let u=1;u<n;u++){
+    if(dp[FULL][u]===Infinity) continue;
+    const cost=dp[FULL][u]+dist[u][0];
+    steps.push({type:'dp_final',from:u,to:0,checking:[u,0],
+      visited:bitsToArr(FULL),edges:edgesFrom(bitsToArr(FULL)),
+      msg:`Closing: dp[ALL][${u}]+${dist[u][0]}=${cost}`});
+    if(cost<bestDist){bestDist=cost;lastNode=u}
+  }
+  // Reconstruct path
+  const route=[0]; let cur=lastNode,mask=FULL;
+  while(cur!==0&&cur!==-1){
+    route.unshift(cur); const prev=parent[mask][cur];
+    mask=mask^(1<<cur); cur=prev;
+  }
+  route.push(0);
+  steps.push({type:'final',route,total:bestDist,final:true,
+    visited:route,edges:edgesFrom(route),bestRoute:route,showBest:true,
+    msg:`[DP DONE] Optimal=${bestDist}, route=[${route.join('→')}]`});
+  return {steps,route,totalDist:bestDist,memo:dp};
+}
+
+function bitsToArr(mask){
+  const a=[];
+  for(let i=0;(1<<i)<=mask;i++) if(mask>>i&1) a.push(i);
+  return a;
+}
+function maskStr(mask,n){return'{'+bitsToArr(mask).join(',')+'}'}
+
+// ─────────────────────────────────────────────
+// ALGORITHM 4: BRUTE FORCE (All Permutations)
+// ─────────────────────────────────────────────
+function bruteForceTSP(dist,n){
+  const steps=[]; let bestDist=Infinity,bestRoute=null;
+  const cities=[]; for(let i=1;i<n;i++) cities.push(i);
+  const perms=permutations(cities);
+  steps.push({type:'start',to:0,visited:[0],edges:[],
+    msg:`[BRUTE FORCE] ${perms.length} permutations to check`});
+
+  perms.forEach((perm,pi)=>{
+    const route=[0,...perm,0];
+    let d=0; for(let i=0;i<route.length-1;i++) d+=dist[route[i]][route[i+1]];
+    const better=d<bestDist;
+    if(better){bestDist=d;bestRoute=[...route]}
+    steps.push({type:'brute',perm:[...route],dist:d,best:better,
+      visited:[...route],edges:edgesFrom(route),
+      bestRoute:better?[...route]:(bestRoute||null),
+      showBest:!!bestRoute||better,
+      msg:`Perm #${pi+1} [${route.join('→')}]=${d}${better?' ✓ NEW BEST':''}`});
+  });
+  steps.push({type:'final',route:bestRoute,total:bestDist,final:true,
+    visited:bestRoute||[0],edges:edgesFrom(bestRoute||[0]),
+    bestRoute,showBest:true,
+    msg:`[DONE] Best=${bestDist}, [${(bestRoute||[]).join('→')}]`});
+  return {steps,route:bestRoute,totalDist:bestDist};
+}
+
+function permutations(arr){
+  if(arr.length<=1) return [arr];
+  const res=[];
+  arr.forEach((el,i)=>{
+    const rest=[...arr.slice(0,i),...arr.slice(i+1)];
+    permutations(rest).forEach(p=>res.push([el,...p]));
+  });
+  return res;
+}
+
+// ─────────────────────────────────────────────
+// ALGORITHM 5: APPROXIMATION (MST 2-approx / Christofides-style)
+// ─────────────────────────────────────────────
+function approxTSP(dist,n){
+  const steps=[];
+  steps.push({type:'start',to:0,visited:[0],edges:[],mstEdges:[],
+    msg:`[APPROX] Building Minimum Spanning Tree (Prim's)`});
+
+  // Step 1: Prim's MST
+  const inMST=new Array(n).fill(false); inMST[0]=true;
+  const mstEdges=[]; const mstAdj=Array.from({length:n},()=>[]);
+  const key=new Array(n).fill(Infinity); key[0]=0;
+  const parent=new Array(n).fill(-1);
+
+  for(let iter=0;iter<n-1;iter++){
+    let u=-1;
+    for(let v=0;v<n;v++) if(!inMST[v]&&(u===-1||key[v]<key[u])) u=v;
+    inMST[u]=true;
+    if(parent[u]!==-1){
+      mstEdges.push([parent[u],u]);
+      mstAdj[parent[u]].push(u); mstAdj[u].push(parent[u]);
+      steps.push({type:'mst',from:parent[u],to:u,checking:[parent[u],u],
+        visited:inMST.map((_,i)=>inMST[i]?i:-1).filter(x=>x>=0),
+        edges:[],mstEdges:[...mstEdges],mstNodes:inMST.map((_,i)=>inMST[i]?i:-1).filter(x=>x>=0),
+        msg:`MST edge: ${parent[u]}→${u}, d=${dist[parent[u]][u]}`});
+    }
+    for(let v=0;v<n;v++){
+      if(!inMST[v]&&dist[u][v]<key[v]){key[v]=dist[u][v];parent[v]=u;}
+    }
+  }
+  const mstCost=mstEdges.reduce((s,e)=>s+dist[e[0]][e[1]],0);
+  steps.push({type:'mst_done',visited:[...Array(n).keys()],edges:[],mstEdges:[...mstEdges],
+    mstNodes:[...Array(n).keys()],msg:`MST complete, cost=${mstCost}. Now DFS preorder walk...`});
+
+  // Step 2: DFS preorder on MST
+  const preorder=[], visitedDFS=new Array(n).fill(false);
+  function dfs(u){ visitedDFS[u]=true; preorder.push(u); mstAdj[u].forEach(v=>{ if(!visitedDFS[v]) dfs(v); }); }
+  dfs(0);
+  const route=[...preorder,0];
+  let total=0; for(let i=0;i<route.length-1;i++) total+=dist[route[i]][route[i+1]];
+
+  steps.push({type:'approx_route',visited:[...route],edges:edgesFrom(route),mstEdges:[...mstEdges],
+    bestRoute:[...route],showBest:true,
+    msg:`DFS preorder: [${preorder.join('→')}]→0, total=${total}`});
+
+  // Step 3: Optional 2-opt improvement
+  let improved=true; let improved_route=[...route];
+  let passes=0;
+  while(improved&&passes<10){
+    improved=false; passes++;
+    for(let i=1;i<improved_route.length-2;i++){
+      for(let j=i+1;j<improved_route.length-1;j++){
+        const d0=dist[improved_route[i-1]][improved_route[i]]+dist[improved_route[j]][improved_route[j+1]];
+        const d1=dist[improved_route[i-1]][improved_route[j]]+dist[improved_route[i]][improved_route[j+1]];
+        if(d1<d0){
+          improved_route=[...improved_route.slice(0,i),...improved_route.slice(i,j+1).reverse(),...improved_route.slice(j+1)];
+          const newTotal=improved_route.slice(0,-1).reduce((s,v,k)=>s+dist[v][improved_route[k+1]],0)+dist[improved_route[improved_route.length-2]][0];
+          steps.push({type:'2opt',visited:improved_route,edges:edgesFrom(improved_route),
+            bestRoute:[...improved_route],showBest:true,
+            msg:`2-opt swap (${i},${j}): saved ${d0-d1}km, new total~${newTotal}`});
+          total=newTotal; improved=true;
+        }
+      }
+    }
+  }
+  route.splice(0,route.length,...improved_route);
+  steps.push({type:'final',route:[...route],total,final:true,
+    visited:[...route],edges:edgesFrom(route),bestRoute:[...route],showBest:true,
+    msg:`[APPROX DONE] Route=${total}km [${route.join('→')}]`});
+  return {steps,route,totalDist:total};
+}
+
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+function edgesFrom(route){
+  const e=[];
+  for(let i=0;i<route.length-1;i++) e.push([route[i],route[i+1]]);
+  return e;
+}
+function runAlgorithm(id,algo){
+  const st=states[id];
+  if(algo==='greedy') return greedyTSP(st.dist,st.nodes.length);
+  if(algo==='backtracking') return backtrackingTSP(st.dist,st.nodes.length);
+  if(algo==='dp') return dpTSP(st.dist,st.nodes.length);
+  if(algo==='brute') return bruteForceTSP(st.dist,st.nodes.length);
+  if(algo==='approx') return approxTSP(st.dist,st.nodes.length);
+}
+
+// ─────────────────────────────────────────────
+// ANIMATION ENGINE
+// ─────────────────────────────────────────────
+async function runAnimation(id,st,steps){
+  st.running=true;
+  for(let i=st.stepIdx;i<steps.length;i++){
+    if(!st.running) break;
+    st.stepIdx=i;
+    applyStep(id,st,steps[i],i,steps.length);
+    setProgress(id,Math.round((i+1)/steps.length*100));
+    await sleep(st.speed);
+  }
+  st.running=false;
+}
+
+function applyStep(id,st,step,idx,total){
+  setCtr(id,`Step ${idx+1} / ${total}`);
+  const cls=step.type==='complete'&&step.best?'ok':step.type==='prune'?'warn':step.type==='backtrack'?'or':step.type==='dp_update'?'ok':step.type==='brute'&&step.best?'ok':step.type==='2opt'?'pk':'';
+  log(id,step.msg,cls);
+  addStep(id,`[${idx+1}] ${step.msg}`,step.best||step.type==='dp_update'?'done':step.type==='prune'?'warn':'');
+
+  const anim={
+    visited:step.visited||[],
+    current:step.to!==undefined?step.to:(step.visited?step.visited[step.visited.length-1]:0),
+    edges:step.edges||[],
+    checking:step.checking||null,
+    bestRoute:step.bestRoute||st.bestRoute,
+    showBest:!!(step.bestRoute||st.bestRoute),
+    mstEdges:step.mstEdges||null,
+    mstNodes:step.mstNodes||null
+  };
+
+  if((step.best||(step.type==='dp_update')||(step.type==='2opt')||(step.type==='approx_route'))&&step.bestRoute){
+    st.bestRoute=step.bestRoute; anim.bestRoute=step.bestRoute;
+  }
+  if(step.final){
+    st.bestRoute=step.route||step.bestRoute;
+    st.bestDist=step.total;
+    anim.bestRoute=st.bestRoute; anim.showBest=true;
+    renderResult(id,st.nodes,st.bestRoute,st.bestDist);
+    st.allResults[st.algo]={route:st.bestRoute,dist:st.bestDist};
+  }
+  if(step.from!==undefined&&step.to!==undefined&&!st.editMode) hlCell(id,step.from,step.to);
+  // DP table update
+  if(st.algo==='dp'&&step.dpState){
+    const ds=step.dpState;
+    if(ds.mask!==undefined&&ds.node!==undefined&&ds.val!==undefined){
+      const cell=$(id+'-dp-'+ds.mask+'-'+ds.node);
+      if(cell){cell.textContent=ds.val===Infinity?'∞':ds.val;cell.className='dp-active'}
+    }
+  }
+  st.animState=anim;
+  drawGraph(id,st,anim);
+}
+
+// ─────────────────────────────────────────────
+// CONTROLS
+// ─────────────────────────────────────────────
+function doReset(id){
+  const st=states[id];
+  st.running=false; st.stepIdx=0; st.stepQueue=[];
+  st.bestRoute=null; st.bestDist=Infinity; st.animState=null;
+  clearLog(id); clearSteps(id);
+  setProgress(id,0); setCtr(id,'Ready');
+  $(id+'-result').innerHTML='<span style="color:var(--text3);font-family:\'Space Mono\',monospace;font-size:11px">Run an algorithm</span>';
+  $(id+'-compare').style.display='none';
+  drawGraph(id,st,null);
+}
+
+async function autoRun(id){
+  doReset(id);
+  await sleep(80);
+  const st=states[id];
+  log(id,`Running ${st.algo.toUpperCase()} on ${st.nodes.length} nodes`,'hi');
+  const result=runAlgorithm(id,st.algo);
+  st.stepQueue=result.steps;
+  await runAnimation(id,st,result.steps);
+}
+
+function doStep(id){
+  const st=states[id];
+  if(!st.stepQueue||st.stepQueue.length===0){
+    const result=runAlgorithm(id,st.algo);
+    st.stepQueue=result.steps; st.stepIdx=0;
+    log(id,`Step mode: ${st.algo.toUpperCase()}`,'hi');
+  }
+  if(st.stepIdx<st.stepQueue.length){
+    applyStep(id,st,st.stepQueue[st.stepIdx],st.stepIdx,st.stepQueue.length);
+    setProgress(id,Math.round((st.stepIdx+1)/st.stepQueue.length*100));
+    st.stepIdx++;
+  }
+}
+
+async function runAll(id){
+  const st=states[id]; const algos=['greedy','backtracking','dp','brute','approx'];
+  doReset(id); st.allResults={};
+  log(id,'⚡ Running all 5 algorithms...','hi');
+  for(const algo of algos){
+    st.algo=algo;
+    $(id).querySelectorAll('.algo-btn').forEach(b=>b.classList.toggle('active',b.dataset.algo===algo));
+    renderComplexity(id,algo,st.nodes.length);
+    $(id+'-dp-card').style.display=algo==='dp'?'block':'none';
+    log(id,`--- ${algo.toUpperCase()} ---`,'hi');
+    const result=runAlgorithm(id,algo);
+    st.stepQueue=result.steps; st.stepIdx=0; st.bestRoute=null; st.bestDist=Infinity;
+    await runAnimation(id,st,result.steps);
+    st.allResults[algo]={route:result.route,dist:result.totalDist};
+    await sleep(300);
+  }
+  renderCompare(id);
+}
+
+function renderResult(id,nodes,route,dist){
+  if(!route) return;
+  const routeStr=route.map(i=>nodes[i]).join(' → ');
+  $(id+'-result').innerHTML=`<div class="result-box"><div class="dist">${dist} km</div><div class="route">${routeStr}</div></div>`;
+}
+
+function renderCompare(id){
+  const st=states[id]; const algos=['greedy','backtracking','dp','brute','approx'];
+  const labels={greedy:'Greedy',backtracking:'Backtrack',dp:'Dynamic P.',brute:'Brute Force',approx:'Approx'};
+  const colors={greedy:'var(--accent)',backtracking:'var(--accent2)',dp:'var(--yellow)',brute:'var(--red)',approx:'var(--pink)'};
+  let minDist=Infinity;
+  algos.forEach(a=>{ if(st.allResults[a]&&st.allResults[a].dist<minDist) minDist=st.allResults[a].dist; });
+  let html='';
+  algos.forEach(a=>{
+    const r=st.allResults[a]; if(!r) return;
+    const isWinner=r.dist===minDist;
+    const routeStr=(r.route||[]).map(i=>st.nodes[i]).join('→');
+    html+=`<div class="cmp-card" style="border-color:${isWinner?'var(--green)':'var(--border)'}">
+      <h3 style="color:${colors[a]}">${labels[a]}</h3>
+      <div class="cmp-dist" style="color:${isWinner?'var(--green)':colors[a]}">${r.dist} km</div>
+      <div class="cmp-route">${routeStr}</div>
+      ${isWinner?'<span class="winner-badge">✓ BEST</span>':''}
+    </div>`;
+  });
+  $(id+'-cmp-grid').innerHTML=html;
+  $(id+'-compare').style.display='block';
+}
+
+// ─────────────────────────────────────────────
+// CANVAS HOVER
+// ─────────────────────────────────────────────
+function setupHover(id,st){
+  const canvas=$(id+'-canvas'), tip=$(id+'-tip');
+  canvas.addEventListener('mousemove',e=>{
+    const rect=canvas.getBoundingClientRect();
+    const mx=(e.clientX-rect.left)*(canvas.width/rect.width);
+    const my=(e.clientY-rect.top)*(canvas.height/rect.height);
+    let found=false;
+    st.nodePositions.forEach((p,i)=>{
+      const dx=mx-p.x,dy=my-p.y;
+      if(Math.sqrt(dx*dx+dy*dy)<28){
+        tip.style.display='block';
+        tip.style.left=(e.clientX-rect.left+14)+'px';
+        tip.style.top=(e.clientY-rect.top-32)+'px';
+        const dists=st.dist[i].map((d,j)=>d>0?`${st.nodes[j]}:${d}km`:'').filter(Boolean).join(' | ');
+        tip.textContent=`${p.label} — [${dists}]`;
+        found=true;
+      }
+    });
+    if(!found) tip.style.display='none';
+  });
+  canvas.addEventListener('mouseleave',()=>tip.style.display='none');
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+function init(){
+  ['s1','s3'].forEach(id=>{
+    renderMatrix(id);
+    renderComplexity(id,'greedy',states[id].nodes.length);
+    drawGraph(id,states[id],null);
+    setupHover(id,states[id]);
+  });
+  window.addEventListener('resize',()=>{
+    ['s1','s3'].forEach(id=>drawGraph(id,states[id],states[id].animState));
+  });
+  log('s1','Ready — 5 algorithms available. Select one and press Auto Run or Step.','hi');
+  log('s3','Ready — 5 algorithms available. Use ⚡ Run All 5 to compare them all.','hi');
+}
+
+init();
+</script>
+</body>
+</html>
